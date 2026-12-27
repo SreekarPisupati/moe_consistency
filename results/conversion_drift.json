@@ -1,0 +1,25 @@
+{
+  "steps": 10,
+  "in_place_bitwise_equal": false,
+  "in_place_ulp": {
+    "p50": 16384,
+    "p95": 31132,
+    "p99": 32444,
+    "max": 32768
+  },
+  "out_of_place_bitwise_equal": true,
+  "out_of_place_ulp": {
+    "p50": 0,
+    "p95": 0,
+    "p99": 0,
+    "max": 0
+  },
+  "fp8_max_abs_err": 0.03125,
+  "fp8_ulp": {
+    "p50": 265240,
+    "p95": 503552,
+    "p99": 588448,
+    "max": 981467136
+  },
+  "peak_vram_mb": 37.13037109375
+}

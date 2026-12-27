@@ -1,0 +1,5 @@
+noise_std,trials,batch_size,num_experts,top_k,buggy_flip_rate,invariant_flip_rate,zero_weight_rate_buggy,peak_vram_mb
+0.0001,20,16,64,8,1.0,0.0,0.25,0.03515625
+0.001,20,16,64,8,1.0,0.0,0.25,0.03515625
+0.01,20,16,64,8,1.0,0.0,0.25,0.03515625
+0.1,20,16,64,8,0.96875,0.0,0.25,0.03515625
