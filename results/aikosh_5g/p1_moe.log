@@ -1,0 +1,52 @@
+/usr/bin/ld: cannot find -lcudadevrt: No such file or directory
+collect2: error: ld returned 1 exit status
+[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m                                                              [100%][0m
+[32m[32m[1m11 passed[0m[32m in 29.89s[0m[0m
+=== Router Parity ===
+{'tier': 'aikosh-5g', 'impl': 'baseline_bf16', 'batch_size': 1, 'row0_idx_equal': True, 'row0_w_equal': True, 'row0_max_abs_diff': '0.000e+00', 'p50_ms': '0.1434', 'p95_ms': '0.1587', 'max_ms': '0.1679', 'peak_vram_mb': '0.009'}
+{'tier': 'aikosh-5g', 'impl': 'baseline_bf16', 'batch_size': 7, 'row0_idx_equal': True, 'row0_w_equal': True, 'row0_max_abs_diff': '0.000e+00', 'p50_ms': '0.1444', 'p95_ms': '0.1516', 'max_ms': '0.1546', 'peak_vram_mb': '0.011'}
+{'tier': 'aikosh-5g', 'impl': 'baseline_bf16', 'batch_size': 16, 'row0_idx_equal': True, 'row0_w_equal': True, 'row0_max_abs_diff': '0.000e+00', 'p50_ms': '0.1434', 'p95_ms': '0.1485', 'max_ms': '0.1546', 'peak_vram_mb': '0.016'}
+{'tier': 'aikosh-5g', 'impl': 'invariant_route_vectorized', 'batch_size': 1, 'row0_idx_equal': True, 'row0_w_equal': True, 'row0_max_abs_diff': '0.000e+00', 'p50_ms': '0.2294', 'p95_ms': '0.2417', 'max_ms': '0.2519', 'peak_vram_mb': '0.016'}
+{'tier': 'aikosh-5g', 'impl': 'invariant_route_vectorized', 'batch_size': 7, 'row0_idx_equal': True, 'row0_w_equal': True, 'row0_max_abs_diff': '0.000e+00', 'p50_ms': '0.2324', 'p95_ms': '0.2427', 'max_ms': '0.2447', 'peak_vram_mb': '0.018'}
+{'tier': 'aikosh-5g', 'impl': 'invariant_route_vectorized', 'batch_size': 16, 'row0_idx_equal': True, 'row0_w_equal': True, 'row0_max_abs_diff': '0.000e+00', 'p50_ms': '0.2314', 'p95_ms': '0.2417', 'max_ms': '0.2447', 'peak_vram_mb': '0.031'}
+=== Flip Rate Curve ===
+{'noise_std': 0.0001, 'trials': 20, 'batch_size': 16, 'num_experts': 64, 'top_k': 8, 'buggy_flip_rate': 1.0, 'invariant_flip_rate': 0.0, 'zero_weight_rate_buggy': 0.25, 'peak_vram_mb': 0.03515625}
+{'noise_std': 0.001, 'trials': 20, 'batch_size': 16, 'num_experts': 64, 'top_k': 8, 'buggy_flip_rate': 1.0, 'invariant_flip_rate': 0.0, 'zero_weight_rate_buggy': 0.25, 'peak_vram_mb': 0.03515625}
+{'noise_std': 0.01, 'trials': 20, 'batch_size': 16, 'num_experts': 64, 'top_k': 8, 'buggy_flip_rate': 1.0, 'invariant_flip_rate': 0.0, 'zero_weight_rate_buggy': 0.25, 'peak_vram_mb': 0.03515625}
+{'noise_std': 0.1, 'trials': 20, 'batch_size': 16, 'num_experts': 64, 'top_k': 8, 'buggy_flip_rate': 0.96875, 'invariant_flip_rate': 0.0, 'zero_weight_rate_buggy': 0.25, 'peak_vram_mb': 0.03515625}
+=== Replay KL Drift ===
+{
+  "kl_no_replay": 0.05627088621258736,
+  "kl_with_replay": 1.990061718970537e-06,
+  "max_logit_diff_no_replay": 2.6299567222595215,
+  "max_logit_diff_with_replay": 0.0065381526947021484,
+  "routing_mismatch_rate": 1.0
+}
+=== Conversion Drift ===
+{
+  "steps": 10,
+  "in_place_bitwise_equal": false,
+  "in_place_ulp": {
+    "p50": 16384,
+    "p95": 31132,
+    "p99": 32444,
+    "max": 32768
+  },
+  "out_of_place_bitwise_equal": true,
+  "out_of_place_ulp": {
+    "p50": 0,
+    "p95": 0,
+    "p99": 0,
+    "max": 0
+  },
+  "fp8_max_abs_err": 0.03125,
+  "fp8_ulp": {
+    "p50": 265240,
+    "p95": 503552,
+    "p99": 588448,
+    "max": 981467136
+  },
+  "peak_vram_mb": 37.13037109375
+}
+tar: build_invariant_router.so: Cannot stat: No such file or directory
+tar: Exiting with failure status due to previous errors

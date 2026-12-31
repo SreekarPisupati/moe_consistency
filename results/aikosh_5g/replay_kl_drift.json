@@ -1,0 +1,7 @@
+{
+  "kl_no_replay": 0.05627088621258736,
+  "kl_with_replay": 1.990061718970537e-06,
+  "max_logit_diff_no_replay": 2.6299567222595215,
+  "max_logit_diff_with_replay": 0.0065381526947021484,
+  "routing_mismatch_rate": 1.0
+}

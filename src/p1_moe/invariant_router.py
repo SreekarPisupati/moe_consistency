@@ -56,6 +56,7 @@ def invariant_route(
     order = torch.argsort(biased, dim=-1, descending=True, stable=True)
     chosen = order[:, :k]
 
+
     # Gather unbiased sigmoid scores and normalize in FP32.
     chosen_scores = torch.gather(scores, dim=-1, index=chosen)
     total = chosen_scores.sum(dim=-1, keepdim=True)

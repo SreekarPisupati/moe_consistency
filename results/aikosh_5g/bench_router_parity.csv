@@ -1,0 +1,7 @@
+tier,impl,batch_size,row0_idx_equal,row0_w_equal,row0_max_abs_diff,p50_ms,p95_ms,max_ms,peak_vram_mb
+aikosh-5g,baseline_bf16,1,True,True,0.000e+00,0.1434,0.1587,0.1679,0.009
+aikosh-5g,baseline_bf16,7,True,True,0.000e+00,0.1444,0.1516,0.1546,0.011
+aikosh-5g,baseline_bf16,16,True,True,0.000e+00,0.1434,0.1485,0.1546,0.016
+aikosh-5g,invariant_route_vectorized,1,True,True,0.000e+00,0.2294,0.2417,0.2519,0.016
+aikosh-5g,invariant_route_vectorized,7,True,True,0.000e+00,0.2324,0.2427,0.2447,0.018
+aikosh-5g,invariant_route_vectorized,16,True,True,0.000e+00,0.2314,0.2417,0.2447,0.031
