@@ -65,3 +65,41 @@ def invariant_route(
     out_idx[:valid_rows] = chosen
     out_w[:valid_rows] = norm_w
     return out_idx, out_w
+
+
+def ordered_topk_softmax(
+    logits: torch.Tensor,
+    k: int,
+    num_valid_rows: int | None = None,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Selected-logit softmax top-k with stable lower-index tie-breaking.
+
+    This is the router arithmetic contract used by bytedance/Invariant-kernel's
+    `routing.py`: rank raw FP32 logits descending, break exact ties by lower
+    expert id, then normalize the selected logits with a numerically stable
+    FP32 softmax (subtract the top logit, exponentiate, sum).
+    """
+    if logits.ndim != 2:
+        raise ValueError(f"Expected 2D logits [B, E], got shape {tuple(logits.shape)}")
+    total_rows, num_experts = logits.shape
+    if not (1 <= k <= num_experts):
+        raise ValueError(f"k ({k}) must be in [1, {num_experts}]")
+    valid_rows = total_rows if num_valid_rows is None else num_valid_rows
+    if not (0 <= valid_rows <= total_rows):
+        raise ValueError(f"num_valid_rows ({valid_rows}) must be in [0, {total_rows}]")
+
+    dev = logits.device
+    out_idx = torch.zeros((total_rows, k), dtype=torch.int64, device=dev)
+    out_w = torch.zeros((total_rows, k), dtype=torch.float32, device=dev)
+    if valid_rows == 0:
+        return out_idx, out_w
+
+    row_logits = logits[:valid_rows].to(torch.float32)
+    order = torch.argsort(row_logits, dim=-1, descending=True, stable=True)
+    chosen = order[:, :k]
+    selected = torch.gather(row_logits, dim=-1, index=chosen)
+    raw = torch.exp(selected - selected[:, :1])
+    weights = raw / raw.sum(dim=-1, keepdim=True)
+    out_idx[:valid_rows] = chosen
+    out_w[:valid_rows] = weights
+    return out_idx, out_w

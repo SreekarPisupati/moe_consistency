@@ -3,7 +3,10 @@ name = "p1-moe-consistency"
 version = "0.1.0"
 description = "MoE Bitwise & Routing Consistency Suite"
 requires-python = ">=3.11"
-dependencies = ["torch", "pytest"]
+dependencies = ["torch", "pytest", "ninja"]
+
+[project.optional-dependencies]
+cuda = ["ninja"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

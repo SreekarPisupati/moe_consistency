@@ -1,27 +1,45 @@
-# P1 — Step 1 Spec: Invariant MoE Router
+# P1 - Invariant MoE Router Contract
 
-## What This File Is For
-A plain-English contract for both of us: **what we are building** and **what counts as passing**.
+## What the router does (per token row)
 
-## What the Router Does (3 Steps per Token)
-For each token, we have:
-- `logits`: raw scores for each expert (e.g., 64 experts)
-- `bias`: small balance adjustments (one per expert)
-- `k`: how many experts the token picks (e.g., 8)
+Inputs: `logits [B, E]` in BF16/FP16/FP32, optional `bias [E]` in FP32, `k` experts, and an
+optional `num_valid_rows` prefix.
 
-The router computes:
-1. Turn each raw logit into a score between `0` and `1` using `FP32` **sigmoid**: `1 / (1 + e^-x)`.
-2. Add each expert's `bias`, then pick the **top `k` expert numbers** (`topk_idx`).
-3. Grab the *unbiased* sigmoid scores of those `k` winners, sum them in a fixed left-to-right order (`0..k-1`), and divide each by that sum (`topk_w`) so the weights add to `1.0`.
+Two arithmetic contracts are implemented and tested:
 
-## The 5 Rules That Must Always Stay True ("Invariants")
-1. **No `-20` zeroing:** Even if a logit is `-20.0`, its score stays a tiny positive number (`~2.06e-9`), never exact `0.0`.
-2. **Consistent tie-breaking:** If two experts tie with the exact same score, the **smaller expert number** always wins.
-3. **Batch invariance:** Running Token 0 alone (`B = 1`) vs. inside a batch of `7` or `16` gives the **exact same answer bit-for-bit**.
-4. **No padding garbage leakage:** If a buffer holds `130` real tokens followed by `126` fake rows full of `NaN` or `+inf`, the fake rows never touch or corrupt the `130` real rows.
-5. **Memory cap:** Peak GPU memory stays under `4800 MB` on your RTX 4050.
+- **sigmoid** (DeepSeek/FlashInfer style)
+  1. `score = FP32 sigmoid(logit)` using the numerically safe exp form (no BF16 tanh).
+  2. Selection key = `score + bias`; pick top `k` descending, exact ties to the lower expert id.
+  3. Output weights = unbiased selected scores normalized by their sum in FP32, top-k slot order.
+- **softmax** (ordered top-k contract from `bytedance/Invariant-kernel` `routing.py`)
+  1. Rank raw FP32 logits descending, exact ties to the lower expert id.
+  2. Output weights = FP32 softmax over the selected logits (subtract top logit, exp, sum).
 
-## Why Option B for Running Our Kernel
-- Your Windows machine has `nvcc 12.9`, but no Visual Studio C++ (`cl.exe`), so Windows cannot compile `.cu` to a `.dll` yet.
-- **Now (`local-4050`):** `src/p1_moe/invariant_router.py` runs the exact `FP32`-safe logic on your RTX 4050 so all 5 tests pass today.
-- **Next (`aikosh-5g` Linux):** `csrc/invariant_router.cu` holds the real fused CUDA kernel, ready to compile with `gcc` + `nvcc` and check with `compute-sanitizer`.
+## Invariants that must always hold
+
+1. **No `-20` zeroing:** a logit of `-20.0` keeps a tiny positive sigmoid (`~2.06e-9`).
+2. **Deterministic tie-breaking:** exact ties always pick the smaller expert id.
+3. **Row-bitwise batch invariance:** a row computed at `B = 1` and inside any batch produces
+   identical indices and identical weight bit patterns.
+4. **No padding leakage:** rows `>= num_valid_rows` are never read; outputs for those rows stay
+   zero even if their buffer holds NaN/Inf.
+5. **Memory cap:** local runs stay under `4800 MB` on the RTX 4050.
+
+## Implementation status
+
+- **Reference (PyTorch):** `src/p1_moe/invariant_router.py` - `invariant_route` (sigmoid) and
+  `ordered_topk_softmax` (softmax).
+- **CUDA kernel:** `csrc/invariant_router.cu` + `csrc/bindings.cpp` + `src/p1_moe/cuda_router.py`.
+  One CTA per valid row, fixed shared-memory tree reduction per top-k slot, no cross-row reads.
+  JIT-builds through `torch.utils.cpp_extension` on Windows (MSVC BuildTools + nvcc) and Linux.
+  Two entry points: allocating (`invariant_route_cuda`) and preallocated
+  (`invariant_route_cuda_out` / `route_cuda_out`).
+- **Tests:** `tests/test_cuda_router.py` covers reference parity across shapes/dtypes, tie-break,
+  `-20` positivity, per-row bitwise batch invariance, NaN/Inf tail masking, and empty valid rows.
+- **Benchmark:** `src/p1_moe/kernel_bench.py` writes `results/bench_router_kernel.csv` and
+  `results/kernel_invariance.json`; results are summarized in `REPORT.md`.
+
+## Scope note
+
+This is a standalone harness and contract testbed. It does not patch Megatron-Core, FlashInfer,
+or vLLM; those integrations would consume the same contract and kernel interface.

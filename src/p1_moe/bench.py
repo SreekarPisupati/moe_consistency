@@ -13,6 +13,7 @@ import torch
 
 from p1_moe.batch_invariance import measure_replay_kl_drift
 from p1_moe.conversion_drift import run_sync_drift_experiment
+from p1_moe.kernel_bench import run_cuda_kernel_benchmark
 from p1_moe.invariant_router import invariant_route
 from p1_moe.router_fuzzer import fuzz_router_parity
 
@@ -30,25 +31,30 @@ def _pct(sorted_vals: list[float], p: float) -> float:
     return sorted_vals[min(len(sorted_vals) - 1, int(round((p / 100.0) * (len(sorted_vals) - 1))))]
 
 
-def _time_fn(fn, warmup: int = 5, iters: int = 30) -> tuple[float, float, float]:
+def _time_fn(fn, warmup: int = 10, iters: int = 30, inner: int = 25) -> tuple[float, float, float]:
+    """Amortise launch and event overhead so sub-millisecond kernels are measurable."""
     for _ in range(warmup):
         fn()
     if torch.cuda.is_available():
         torch.cuda.synchronize()
-        starts = [torch.cuda.Event(enable_timing=True) for _ in range(iters)]
-        ends = [torch.cuda.Event(enable_timing=True) for _ in range(iters)]
-        for i in range(iters):
-            starts[i].record()
-            fn()
-            ends[i].record()
-        torch.cuda.synchronize()
-        vals = sorted(s.elapsed_time(e) for s, e in zip(starts, ends))
+        vals: list[float] = []
+        for _ in range(iters):
+            start = torch.cuda.Event(enable_timing=True)
+            end = torch.cuda.Event(enable_timing=True)
+            start.record()
+            for _ in range(inner):
+                fn()
+            end.record()
+            torch.cuda.synchronize()
+            vals.append(start.elapsed_time(end) / inner)
+        vals.sort()
     else:
         vals = []
         for _ in range(iters):
             t0 = time.perf_counter()
-            fn()
-            vals.append((time.perf_counter() - t0) * 1000.0)
+            for _ in range(inner):
+                fn()
+            vals.append((time.perf_counter() - t0) * 1000.0 / inner)
         vals.sort()
     return _pct(vals, 50), _pct(vals, 95), vals[-1]
 
@@ -130,6 +136,11 @@ def main() -> int:
     print(json.dumps(asdict(kl_report), indent=2))
     print("=== Conversion Drift ===")
     print(json.dumps(asdict(drift_report), indent=2))
+
+    if dev.type == "cuda":
+        kernel_summary = run_cuda_kernel_benchmark(out_dir)
+        print("=== CUDA Router Kernel Contract ===")
+        print(json.dumps({k: v for k, v in kernel_summary.items() if k != "audits"}, indent=2))
     return 0
 
 
